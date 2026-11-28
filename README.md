@@ -74,3 +74,5 @@ GitHub Actions выполняет анализ, проверки локальн�
 После `./scripts/bootstrap-mobile.sh` откройте `mobile/ios/Runner.xcworkspace`, выберите схему Runner и iPhone. В Signing & Capabilities задайте собственную Team и при необходимости уникальный Bundle Identifier. Нажмите Run. Для запуска независимо от Mac используйте `flutter run --release -d <ID>` при разблокированном подключённом телефоне. Приватные ключи, профили подписи и аккаунты Apple в комплект не входят.
 
 Папки iOS и Android воспроизводятся скриптом, чтобы в комплект не попадали персональная подпись и локальные настройки SDK. Не открывайте исходный ZIP до распаковки: сначала распакуйте, затем выполните команды запуска.
+
+Копия отчёта в [Google Docs](https://docs.google.com/document/d/1wYLxU4DqQDoxpghwRXzhT-O6d7JVwq8kWfe0KXrCbIo/edit).

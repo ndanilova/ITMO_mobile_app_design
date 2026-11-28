@@ -76,3 +76,8 @@ GitHub Actions выполняет анализ, проверки локальн�
 Папки iOS и Android воспроизводятся скриптом, чтобы в комплект не попадали персональная подпись и локальные настройки SDK. Не открывайте исходный ZIP до распаковки: сначала распакуйте, затем выполните команды запуска.
 
 Копия отчёта в [Google Docs](https://docs.google.com/document/d/1wYLxU4DqQDoxpghwRXzhT-O6d7JVwq8kWfe0KXrCbIo/edit).
+
+## Документы по этапам
+
+- [Этап 3 — стек, архитектура и CI](docs/STACK.md), [PDF](docs/STACK.pdf), [Google Docs](https://docs.google.com/document/d/18sk2BZvq6gwEx1FH6y3oHOMDuMVqJ6NNYx5477bdaic/edit).
+- [Этап 4 — финальный показ со скриншотами](docs/REPORT.md), [PDF](docs/REPORT.pdf), [Google Docs](https://docs.google.com/document/d/1wYLxU4DqQDoxpghwRXzhT-O6d7JVwq8kWfe0KXrCbIo/edit).

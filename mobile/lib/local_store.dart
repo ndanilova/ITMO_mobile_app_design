@@ -241,6 +241,7 @@ class LocalStore extends ChangeNotifier {
   ];
   Map<String, int> quotes = {};
   Map<String, int> budgets = {};
+  Map<String, String> assetDetails = {};
   bool busy = false;
 
   Map<String, dynamic> snapshot() => {
@@ -252,6 +253,7 @@ class LocalStore extends ChangeNotifier {
     'categories': categories,
     'quotes': quotes,
     'budgets': budgets,
+    'assetDetails': assetDetails,
   };
 
   void restore(Map<String, dynamic> j) {
@@ -272,6 +274,7 @@ class LocalStore extends ChangeNotifier {
     categories = List<String>.from(j['categories']);
     quotes = Map<String, int>.from(j['quotes']);
     budgets = Map<String, int>.from(j['budgets']);
+    assetDetails = Map<String, String>.from(j['assetDetails'] ?? {});
   }
 
   Future<void> load() async {

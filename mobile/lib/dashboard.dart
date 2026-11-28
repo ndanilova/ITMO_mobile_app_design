@@ -83,7 +83,7 @@ class _DashboardState extends State<Dashboard> {
       child: store.accounts.isEmpty
           ? onboarding()
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, tab == 2 ? 90 : 20),
+              padding: EdgeInsets.fromLTRB(16, 28, 16, tab == 2 ? 90 : 20),
               children: switch (tab) {
                 0 => accounts(),
                 1 => categoryPage(),
@@ -109,43 +109,51 @@ class _DashboardState extends State<Dashboard> {
       ),
       child: SafeArea(
         top: false,
-        child: Row(
-          children: List.generate(
-            tabs.length,
-            (i) => Expanded(
-              child: InkWell(
-                onTap: () => setState(() => tab = i),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 30,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: tab == i ? tint : null,
-                          borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            4,
+            1,
+            4,
+            math.max(0, 22 - MediaQuery.paddingOf(context).bottom),
+          ),
+          child: Row(
+            children: List.generate(
+              tabs.length,
+              (i) => Expanded(
+                child: InkWell(
+                  onTap: () => setState(() => tab = i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: tab == i ? tint : null,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: FigmaIcon(
+                            tabIcons[i],
+                            size: 22,
+                            color: tab == i ? saldoGreen : muted,
+                          ),
                         ),
-                        child: FigmaIcon(
-                          tabIcons[i],
-                          size: 22,
-                          color: tab == i ? saldoGreen : muted,
+                        const SizedBox(height: 4),
+                        Text(
+                          tabs[i],
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: tab == i ? saldoGreen : muted,
+                            fontWeight: tab == i
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        tabs[i],
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: tab == i ? saldoGreen : muted,
-                          fontWeight: tab == i
-                              ? FontWeight.bold
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -187,7 +195,7 @@ class _DashboardState extends State<Dashboard> {
     ),
   );
   Widget balance({IconData? action, VoidCallback? onPressed}) => SizedBox(
-    height: 75,
+    height: 81,
     child: Stack(
       alignment: Alignment.topRight,
       children: [
@@ -207,8 +215,9 @@ class _DashboardState extends State<Dashboard> {
               Text(
                 hidden ? '••••••' : money(store.capital),
                 style: const TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 26,
+                  letterSpacing: -.26,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -275,7 +284,11 @@ class _DashboardState extends State<Dashboard> {
       note: a.kind == 'Инвестиции'
           ? 'Деньги: ${money(store.balance(a.id), a.currency)}'
           : a.currency == 'RUB'
-          ? a.kind
+          ? a.name.toLowerCase().contains('карт')
+                ? 'Основной счёт'
+                : a.name.toLowerCase().contains('налич')
+                ? 'Кошелёк'
+                : a.kind
           : '≈ ${money(store.rub(value, a.id))}',
       amount: money(value, a.currency),
       icon: icon,
@@ -301,7 +314,7 @@ class _DashboardState extends State<Dashboard> {
       selected: accountFilter,
       change: (i) => setState(() => accountFilter = i),
     ),
-    const SizedBox(height: 8),
+    const SizedBox(height: 2),
     for (final kind in ['Счета', 'Сбережения', 'Инвестиции', 'Долги'])
       if ((accountFilter == 2 ||
               (accountFilter == 1 ? kind == 'Долги' : kind != 'Долги')) &&
@@ -315,13 +328,11 @@ class _DashboardState extends State<Dashboard> {
           ),
         ),
         for (final a in store.accounts.where((a) => a.kind == kind))
-          Panel(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: EntryTile(
-              accountEntry(a),
-              onTap: () => showForm(AccountForm(store: store, existing: a)),
-            ),
+          AccountCard(
+            entry: accountEntry(a),
+            onTap: () => showForm(AccountForm(store: store, existing: a)),
           ),
+        const SizedBox(height: 4),
       ],
     if (accountFilter == 1 && !store.accounts.any((a) => a.kind == 'Долги'))
       const EmptyState('Долгов пока нет'),
@@ -406,8 +417,8 @@ class _DashboardState extends State<Dashboard> {
             const SizedBox(width: 16),
             Expanded(
               child: Text(
-                dateLabel(date),
-                style: const TextStyle(color: muted, fontSize: 12),
+                operationDayLabel(date),
+                style: const TextStyle(color: muted, fontSize: 13, height: 1.3),
               ),
             ),
             Text(
@@ -504,8 +515,8 @@ class _DashboardState extends State<Dashboard> {
         itemCount: names.length,
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          mainAxisExtent: 104,
-          mainAxisSpacing: 8,
+          mainAxisExtent: 82,
+          mainAxisSpacing: 10,
           crossAxisSpacing: 10,
         ),
         itemBuilder: (_, i) {
@@ -535,7 +546,7 @@ class _DashboardState extends State<Dashboard> {
                 children: [
                   Row(
                     children: [
-                      EntryIcon(style, size: 38),
+                      EntryIcon(style, size: 42),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -543,6 +554,10 @@ class _DashboardState extends State<Dashboard> {
                           children: [
                             Text(
                               name,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -574,11 +589,14 @@ class _DashboardState extends State<Dashboard> {
                       ),
                     ),
                   const SizedBox(height: 4),
-                  LinearProgressIndicator(
-                    value: limit > 0 ? (amount / limit).clamp(0, 1) : 0,
-                    color: amount > limit && limit > 0 ? red : style.color,
-                    backgroundColor: line,
-                    minHeight: 4,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: limit > 0 ? (amount / limit).clamp(0, 1) : 0,
+                      color: amount > limit && limit > 0 ? red : style.color,
+                      backgroundColor: line,
+                      minHeight: 4,
+                    ),
                   ),
                 ],
               ),
@@ -628,17 +646,26 @@ class _DashboardState extends State<Dashboard> {
       Row(
         children: [
           Expanded(
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: a.id,
-                isExpanded: true,
-                items: [
-                  for (final b in store.accounts.where(
-                    (a) => a.kind == 'Инвестиции',
-                  ))
-                    DropdownMenuItem(value: b.id, child: Text(b.name)),
-                ],
-                onChanged: (id) => setState(() => broker = id),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: line),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  borderRadius: BorderRadius.circular(22),
+                  value: a.id,
+                  isExpanded: true,
+                  items: [
+                    for (final b in store.accounts.where(
+                      (a) => a.kind == 'Инвестиции',
+                    ))
+                      DropdownMenuItem(value: b.id, child: Text(b.name)),
+                  ],
+                  onChanged: (id) => setState(() => broker = id),
+                ),
               ),
             ),
           ),
@@ -646,10 +673,6 @@ class _DashboardState extends State<Dashboard> {
           CircleAction(
             icon: Icons.add,
             onPressed: () => showForm(TradeForm(store: store, account: a.id)),
-          ),
-          CircleAction(
-            icon: Icons.file_upload_outlined,
-            onPressed: importReport,
           ),
         ],
       ),
@@ -712,7 +735,7 @@ class _DashboardState extends State<Dashboard> {
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
-            Allocation(positions: positions),
+            Allocation(positions: positions, cash: store.balance(a.id)),
           ],
         ),
       ),
@@ -749,6 +772,11 @@ class _DashboardState extends State<Dashboard> {
         onPressed: () => showForm(TradeHistory(store: store, account: a.id)),
         icon: const Icon(Icons.receipt_long_outlined),
         label: const Text('История сделок'),
+      ),
+      TextButton.icon(
+        onPressed: importReport,
+        icon: const Icon(Icons.file_upload_outlined),
+        label: const Text('Импорт отчёта'),
       ),
     ];
   }
@@ -795,9 +823,23 @@ class _DashboardState extends State<Dashboard> {
                     ),
                   ),
                   Center(
-                    child: Metric(
-                      statsFilter == 0 ? 'Расходы' : 'Доходы',
-                      money(total),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          statsFilter == 0 ? 'Расходы' : 'Доходы',
+                          style: const TextStyle(fontSize: 13, color: muted),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          money(total),
+                          style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            color: statsFilter == 0 ? red : teal,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -948,14 +990,19 @@ const assetColors = [
 ];
 
 class Allocation extends StatelessWidget {
-  const Allocation({super.key, required this.positions});
+  const Allocation({super.key, required this.positions, this.cash = 0});
   final List<Position> positions;
+  final int cash;
   @override
   Widget build(BuildContext context) {
-    const kinds = ['Акции', 'Облигации', 'Фонды'];
+    const kinds = ['Акции', 'Облигации', 'Фонды', 'Рубли'];
     final values = [
       for (final kind in kinds)
-        positions.where((p) => p.kind == kind).fold(0, (s, p) => s + p.value),
+        kind == 'Рубли'
+            ? cash
+            : positions
+                  .where((p) => p.kind == kind)
+                  .fold(0, (s, p) => s + p.value),
     ];
     final total = values.fold(0, (a, b) => a + b);
     return Column(
@@ -967,7 +1014,7 @@ class Allocation extends StatelessWidget {
             child: Row(
               children: [
                 if (total == 0) Expanded(child: Container(color: line)),
-                for (var i = 0; i < 3; i++)
+                for (var i = 0; i < 4; i++)
                   if (values[i] > 0)
                     Expanded(
                       flex: values[i],
@@ -978,14 +1025,40 @@ class Allocation extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 18,
-          runSpacing: 6,
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 7,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 12,
           children: [
-            for (var i = 0; i < 3; i++)
-              Text(
-                '${kinds[i]}  ${total == 0 ? 0 : (values[i] * 100 / total).round()}%',
-                style: TextStyle(color: assetColors[i], fontSize: 12),
+            for (var i = 0; i < 4; i++)
+              Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: assetColors[i],
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      kinds[i],
+                      style: const TextStyle(fontSize: 13, color: muted),
+                    ),
+                  ),
+                  Text(
+                    '${total == 0 ? 0 : (values[i] * 100 / total).round()}%',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
           ],
         ),
@@ -1059,6 +1132,7 @@ class PositionTile extends StatelessWidget {
         child: Row(
           children: [
             CircleAvatar(
+              radius: 22,
               backgroundColor: Color.lerp(Colors.white, color, .13),
               child: Text(
                 p.symbol.startsWith('SU')
@@ -1078,11 +1152,14 @@ class PositionTile extends StatelessWidget {
                 children: [
                   Text(
                     p.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
                     '${quantity(p.units)} шт. × ${money(p.quote, currency)}',
-                    style: const TextStyle(fontSize: 12, color: muted),
+                    style: const TextStyle(fontSize: 13, color: muted),
                   ),
                 ],
               ),
@@ -1096,7 +1173,7 @@ class PositionTile extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '${p.profit >= 0 ? '+' : ''}${money(p.profit, currency)}',
+                  '${p.profit >= 0 ? '+' : ''}${money(p.profit, currency)} · ${p.cost == 0 ? '0' : (p.profit * 100 / p.cost).toStringAsFixed(1)}%',
                   style: TextStyle(
                     fontSize: 12,
                     color: p.profit >= 0 ? teal : red,
@@ -1109,4 +1186,32 @@ class PositionTile extends StatelessWidget {
       ),
     );
   }
+}
+
+String operationDayLabel(String value) {
+  final date = DateTime.parse(value);
+  const days = [
+    'понедельник',
+    'вторник',
+    'среда',
+    'четверг',
+    'пятница',
+    'суббота',
+    'воскресенье',
+  ];
+  const months = [
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
+  ];
+  return '${days[date.weekday - 1]}\n${months[date.month - 1]} ${date.year}';
 }

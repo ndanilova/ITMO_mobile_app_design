@@ -5,3 +5,10 @@ mobile/android/
 mobile/ios/
 server/server
 .DS_Store
+
+*.zip
+*.ipa
+*.p12
+*.mobileprovision
+.env
+.env.*

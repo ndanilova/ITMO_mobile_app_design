@@ -224,6 +224,9 @@ class _OperationFormState extends State<OperationForm> {
   String? target;
   late String category = widget.store.categories.first;
   String digits = '0';
+  double? operand;
+  String? arithmetic;
+  bool replaceDigits = false;
   DateTime date = DateTime.now();
   final note = TextEditingController();
   final received = TextEditingController();
@@ -236,7 +239,36 @@ class _OperationFormState extends State<OperationForm> {
     super.dispose();
   }
 
+  void calculate(String symbol) => setState(() {
+    final current = double.tryParse(digits.replaceAll(',', '.')) ?? 0;
+    if (operand != null && arithmetic != null && !replaceDigits) {
+      final previous = operand!;
+      final value = switch (arithmetic) {
+        '+' => previous + current,
+        '−' => previous - current,
+        '×' => previous * current,
+        _ => current == 0 ? double.nan : previous / current,
+      };
+      if (!value.isFinite || value < 0 || value > 90000000000) {
+        error = 'Проверьте результат вычисления';
+        return;
+      }
+      digits = value
+          .toStringAsFixed(2)
+          .replaceFirst(RegExp(r'\.?0+$'), '')
+          .replaceAll('.', ',');
+    }
+    operand = double.tryParse(digits.replaceAll(',', '.'));
+    arithmetic = symbol;
+    replaceDigits = true;
+  });
+
   void tap(String key) => setState(() {
+    error = null;
+    if (replaceDigits && key != '⌫') {
+      digits = '0';
+      replaceDigits = false;
+    }
     if (key == '⌫') {
       digits = digits.length > 1 ? digits.substring(0, digits.length - 1) : '0';
     } else if (key == ',') {
@@ -247,6 +279,10 @@ class _OperationFormState extends State<OperationForm> {
     }
   });
   Future<void> save() async {
+    if (arithmetic != null && !replaceDigits) {
+      calculate(arithmetic!);
+      arithmetic = null;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -418,76 +454,112 @@ class _OperationFormState extends State<OperationForm> {
           ),
           const SizedBox(height: 10),
           if (error != null) Text(error!, style: const TextStyle(color: red)),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 1.25,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  children: [
-                    for (final key in [
-                      '7',
-                      '8',
-                      '9',
-                      '4',
-                      '5',
-                      '6',
-                      '1',
-                      '2',
-                      '3',
-                      '0',
-                      ',',
-                      '⌫',
-                    ])
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: ink,
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(17),
-                          ),
-                        ),
-                        onPressed: busy ? null : () => tap(key),
-                        child: key == '⌫'
-                            ? const Icon(Icons.backspace_outlined)
-                            : Text(
-                                key,
-                                style: const TextStyle(
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 62,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = (constraints.maxWidth - 32) / 5;
+              Widget key(
+                String label, {
+                bool mutedKey = false,
+                double? height,
+                VoidCallback? action,
+              }) => SizedBox(
+                width: width,
+                height: height ?? 73,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(62, 210),
+                    backgroundColor: label == '✓'
+                        ? saldoGreen
+                        : mutedKey
+                        ? const Color(0xffe8eae3)
+                        : Colors.white,
+                    foregroundColor: label == '✓' ? Colors.white : ink,
+                    padding: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(17),
                     ),
                   ),
-                  onPressed: busy ? null : save,
-                  child: busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(color: Colors.white),
-                        )
-                      : const Icon(Icons.check),
+                  onPressed: busy ? null : action ?? () => tap(label),
+                  child: label == '✓'
+                      ? const Icon(Icons.check)
+                      : label == '⌫'
+                      ? const Icon(Icons.backspace_outlined)
+                      : label == '⋯'
+                      ? const Icon(Icons.more_horiz)
+                      : Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
-              ),
-            ],
+              );
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
+                    children: [
+                      for (final symbol in ['÷', '×', '−', '+']) ...[
+                        key(
+                          symbol,
+                          mutedKey: true,
+                          action: () => calculate(symbol),
+                        ),
+                        if (symbol != '+') const SizedBox(height: 8),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: width / 73,
+                      children: [
+                        for (final digit in [
+                          '7',
+                          '8',
+                          '9',
+                          '4',
+                          '5',
+                          '6',
+                          '1',
+                          '2',
+                          '3',
+                          '₽',
+                          '0',
+                          ',',
+                        ])
+                          key(
+                            digit,
+                            mutedKey: digit == '₽',
+                            action: digit == '₽'
+                                ? () => FocusScope.of(context).unfocus()
+                                : null,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    children: [
+                      key('⌫', mutedKey: true),
+                      const SizedBox(height: 8),
+                      key(
+                        '⋯',
+                        mutedKey: true,
+                        action: () => setState(() => digits = '0'),
+                      ),
+                      const SizedBox(height: 8),
+                      key('✓', height: 154, action: save),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -895,6 +967,23 @@ class AssetPage extends StatefulWidget {
 }
 
 class _AssetPageState extends State<AssetPage> {
+  int chartRange = 2;
+  Future<void> editDetail(String label) async {
+    final key = '${widget.account}|${widget.symbol}|$label';
+    final result = await textDialog(
+      context,
+      label,
+      initial: store.assetDetails[key] ?? '',
+    );
+    if (result != null) {
+      try {
+        await store.change(() => store.assetDetails[key] = result.trim());
+      } catch (e) {
+        if (mounted) message(context, e);
+      }
+    }
+  }
+
   LocalStore get store => widget.store;
   @override
   void initState() {
@@ -931,13 +1020,26 @@ class _AssetPageState extends State<AssetPage> {
     final currency = store.account(widget.account).currency;
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 64,
+        backgroundColor: saldoBackground,
+        centerTitle: true,
+        leading: Padding(
+          padding: const EdgeInsets.all(6),
+          child: CircleAction(
+            icon: Icons.chevron_left,
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
         title: Column(
           children: [
             Text(
               p.name,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            Text(p.kind, style: const TextStyle(fontSize: 12, color: muted)),
+            Text(
+              p.kind == 'Облигации' ? 'Облигация федерального займа' : p.kind,
+              style: const TextStyle(fontSize: 12, color: muted),
+            ),
           ],
         ),
       ),
@@ -951,7 +1053,7 @@ class _AssetPageState extends State<AssetPage> {
                 Text(
                   money(p.quote, currency),
                   style: const TextStyle(
-                    fontSize: 30,
+                    fontSize: 32,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -961,7 +1063,7 @@ class _AssetPageState extends State<AssetPage> {
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
-                  height: 140,
+                  height: 120,
                   width: double.infinity,
                   child: CustomPaint(
                     painter: PriceChart(
@@ -970,7 +1072,21 @@ class _AssetPageState extends State<AssetPage> {
                             .where(
                               (t) =>
                                   t.account == widget.account &&
-                                  t.symbol == p.symbol,
+                                  t.symbol == p.symbol &&
+                                  (chartRange == 4 ||
+                                      DateTime.parse(t.date).isAfter(
+                                        DateTime.now().subtract(
+                                          Duration(
+                                            days: [
+                                              7,
+                                              30,
+                                              183,
+                                              365,
+                                              36500,
+                                            ][chartRange],
+                                          ),
+                                        ),
+                                      )),
                             )
                             .map((t) => t.price),
                         p.quote,
@@ -979,9 +1095,30 @@ class _AssetPageState extends State<AssetPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Цены ваших сделок и последняя оценка',
-                  style: TextStyle(color: muted, fontSize: 12),
+                Row(
+                  children: [
+                    for (var i = 0; i < 5; i++)
+                      Expanded(
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            backgroundColor: chartRange == i
+                                ? tint
+                                : Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () => setState(() => chartRange = i),
+                          child: Text(
+                            ['1Н', '1М', '6М', '1Г', 'Всё'][i],
+                            style: TextStyle(
+                              color: chartRange == i ? saldoGreen : muted,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 TextButton(
                   onPressed: () async {
@@ -1023,7 +1160,7 @@ class _AssetPageState extends State<AssetPage> {
                       ),
                       const SizedBox(height: 16),
                       Metric(
-                        'Средняя цена с расходами',
+                        'Средняя цена покупки',
                         money(
                           p.units == 0 ? 0 : (p.cost * 1000000 ~/ p.units),
                           currency,
@@ -1043,7 +1180,7 @@ class _AssetPageState extends State<AssetPage> {
                       ),
                       const SizedBox(height: 16),
                       Metric(
-                        'Результат с комиссиями',
+                        'Доход по цене',
                         money(p.profit, currency),
                         light: true,
                       ),
@@ -1057,15 +1194,54 @@ class _AssetPageState extends State<AssetPage> {
           Panel(
             child: Column(
               children: [
-                SectionTitle(
-                  'Затраты на открытую позицию',
-                  money(p.cost, currency),
-                ),
-                const Divider(),
-                SectionTitle(
-                  'Реализованный результат',
-                  money(p.realized, currency),
-                ),
+                if (p.kind == 'Облигации')
+                  for (final label in [
+                    'Купон',
+                    'Номинал',
+                    'Погашение',
+                    'Доходность к погашению',
+                    'НКД',
+                  ]) ...[
+                    InkWell(
+                      onTap: () => editDetail(label),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                label,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: muted,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              store.assetDetails['${widget.account}|${widget.symbol}|$label'] ??
+                                  '—',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (label != 'НКД') const Divider(height: 1, color: line),
+                  ]
+                else ...[
+                  SectionTitle(
+                    'Затраты на открытую позицию',
+                    money(p.cost, currency),
+                  ),
+                  const Divider(),
+                  SectionTitle(
+                    'Реализованный результат',
+                    money(p.realized, currency),
+                  ),
+                ],
                 TextButton.icon(
                   onPressed: () => showModalBottomSheet<void>(
                     context: context,
@@ -1092,7 +1268,10 @@ class _AssetPageState extends State<AssetPage> {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 14,
+                      vertical: 17,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
                     ),
                   ),
                   onPressed: p.units == 0 ? null : () => trade('sell'),
@@ -1105,7 +1284,10 @@ class _AssetPageState extends State<AssetPage> {
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 14,
+                      vertical: 17,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
                     ),
                   ),
                   onPressed: () => trade('buy'),
@@ -1125,6 +1307,32 @@ class PriceChart extends CustomPainter {
   final List<int> values;
   @override
   void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < 3; i++) {
+      final y = size.height * i / 2;
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        Paint()
+          ..color = line
+          ..strokeWidth = 1,
+      );
+    }
+    if (values.length == 1) {
+      final y = size.height / 2;
+      canvas.drawLine(
+        Offset.zero.translate(0, y),
+        Offset(size.width, y),
+        Paint()
+          ..color = saldoGreen
+          ..strokeWidth = 2,
+      );
+      canvas.drawCircle(
+        Offset(size.width - 4, y),
+        3.5,
+        Paint()..color = saldoGreen,
+      );
+      return;
+    }
     final minValue = values.reduce((a, b) => a < b ? a : b),
         maxValue = values.reduce((a, b) => a > b ? a : b);
     final span = maxValue - minValue;

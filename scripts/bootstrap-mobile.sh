@@ -38,6 +38,8 @@ import plistlib
 p = Path("ios/Runner/Info.plist")
 with p.open("rb") as file:
     config = plistlib.load(file)
+config['CFBundleDisplayName'] = 'Сальдо'
+config['CFBundleLocalizations'] = ['ru']
 security = config.get("NSAppTransportSecurity", {})
 security.pop("NSAllowsLocalNetworking", None)
 if not security:

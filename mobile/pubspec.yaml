@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   file_picker: 13.3.3
   path_provider: 2.1.6
   csv: 6.0.0
